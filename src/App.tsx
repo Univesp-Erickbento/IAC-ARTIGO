@@ -1,334 +1,210 @@
-import { useState } from "react";
-import FerramentaCard from "./components/FerramentaCard";
+import { useEffect, useMemo, useState } from "react";
 
-interface Ferramenta {
-    id: number;
-    nome: string;
-    categoria: string;
-    descricao: string;
-    status?: string;
-}
+import "bootstrap/dist/css/bootstrap.min.css";
+
+import FormProvisionamento from "./components/FormProvisionamento";
+import ProvisionamentoCard from "./components/ProvisionamentoCard";
+
+import { Provisionamento } from "./types/Provisionamento";
 
 function App() {
 
-    const [busca, setBusca] = useState("");
-    const [activeFilter, setActiveFilter] = useState<string>("Todas");
+    const [provisionamentos, setProvisionamentos] =
+        useState<Provisionamento[]>([]);
 
-    const [ferramentas] = useState<Ferramenta[]>([
-        {
-            id: 1,
-            nome: "Terraform",
-            categoria: "Provisionamento",
-            descricao:
-                "Provisionamento automatizado de recursos em nuvem utilizando Infraestrutura como Código.",
-            status: "Produção"
-        },
-        {
-            id: 2,
-            nome: "Ansible",
-            categoria: "Configuração",
-            descricao:
-                "Automação de configuração de servidores através de Playbooks YAML.",
-            status: "Produção"
-        },
-        {
-            id: 3,
-            nome: "Docker",
-            categoria: "Containers",
-            descricao:
-                "Empacotamento de aplicações em containers padronizados.",
-            status: "Homologação"
-        },
-        {
-            id: 4,
-            nome: "Kubernetes",
-            categoria: "Orquestração",
-            descricao:
-                "Gerenciamento e orquestração de containers em escala.",
-            status: "Planejado"
-        },
-        {
-            id: 5,
-            nome: "GitHub Actions",
-            categoria: "CI/CD",
-            descricao:
-                "Automação de pipelines de integração e entrega contínua.",
-            status: "Produção"
-        }
-    ]);
+    const [mensagem, setMensagem] = useState("");
 
-    const cloudProviders = [
-        { id: "aws", nome: "AWS", descricao: "Amazon Web Services" },
-        { id: "azure", nome: "Azure", descricao: "Microsoft Azure" },
-        { id: "gcp", nome: "Google Cloud", descricao: "Google Cloud Platform" }
-    ];
+    function receberProvisionamento(
+        dados: Provisionamento
+    ) {
 
-    const filters = [
-        "Todas",
-        "Provisionamento",
-        "Configuração",
-        "CI/CD",
-        "Containers",
-        "Orquestração",
-        "Provedores"
-    ];
+        setProvisionamentos((prev) => [dados, ...prev]);
+        setMensagem("✔ Provisionamento solicitado com sucesso!");
 
-    const ferramentasFiltradas = ferramentas.filter(f => {
-        const matchesSearch =
-            f.nome.toLowerCase().includes(busca.toLowerCase()) ||
-            f.categoria.toLowerCase().includes(busca.toLowerCase());
+    }
 
-        if (activeFilter === "Todas") return matchesSearch;
-        if (activeFilter === "Provedores") return false;
-        return f.categoria === activeFilter && matchesSearch;
-    });
+    const ultimoProvisionamento = provisionamentos[0] ?? null;
+
+    useEffect(() => {
+
+        document.title = ultimoProvisionamento
+            ? `IaC Explorer - ${ultimoProvisionamento.nomeAmbiente}`
+            : "IaC Explorer";
+
+    }, [ultimoProvisionamento]);
+
+    const estatisticas = useMemo(() => {
+        const total = provisionamentos.length;
+
+        const contagem = provisionamentos.reduce(
+            (acc, item) => {
+                acc.cloud[item.cloudProvider] =
+                    (acc.cloud[item.cloudProvider] || 0) + 1;
+                acc.ferramenta[item.ferramenta] =
+                    (acc.ferramenta[item.ferramenta] || 0) + 1;
+                return acc;
+            },
+            {
+                cloud: {} as Record<string, number>,
+                ferramenta: {} as Record<string, number>,
+            }
+        );
+
+        const maisUsada = (map: Record<string, number>) =>
+            Object.entries(map)
+                .sort(([, a], [, b]) => b - a)
+                .map(([key]) => key)[0] ?? "—";
+
+        return {
+            total,
+            cloudMaisUtilizada: maisUsada(contagem.cloud),
+            ferramentaMaisUtilizada: maisUsada(contagem.ferramenta),
+        };
+    }, [provisionamentos]);
 
     return (
-        <div className="container py-4">
 
-            {/* Hero */}
-            <div className="hero bg-dark text-white rounded p-4 mb-4 shadow-sm">
-                <div className="d-md-flex justify-content-between align-items-center">
-                    <div>
-                        <h1 className="mb-2">IaC Explorer</h1>
-                        <p className="mb-0">
-                            Automação de Provisionamento de Infraestrutura em Nuvem
-                            utilizando Terraform e Ansible — Perspectiva de Engenharia de Software
-                        </p>
-                    </div>
-                    <div className="mt-3 mt-md-0">
-                        <button className="btn btn-primary btn-lg">
-                            Explorar Tecnologias
-                        </button>
-                    </div>
+    <div className="container py-5">
+
+        <div className="dashboard-header text-center mb-5 rounded-4 shadow-sm overflow-hidden">
+            <div className="pb-4 pt-5 px-4">
+                <div className="d-flex align-items-center justify-content-center gap-3 mb-3">
+                    <span className="dashboard-icon">☁</span>
+                    <h1 className="display-5 fw-bold mb-0">IaC Explorer</h1>
                 </div>
-            </div>
-
-            {/* Objetivo */}
-            <div className="alert alert-info shadow-sm">
-                <h5>Infrastructure as Code (IaC)</h5>
-
-                <p className="mb-0">
-                    Infrastructure as Code (IaC) é uma abordagem onde a infraestrutura de TI (servidores, redes, bancos de 
-                    dados e serviços) é definida e gerenciada por meio de código, em vez de configurações manuais. Em vez de 
-                    configurar tudo “na mão”, você descreve o estado desejado em arquivos e ferramentas automatizam a criação 
-                    do ambiente.
+                <p className="lead text-white mb-1">
+                    Sistema de Provisionamento Automatizado
+                </p>
+                <p className="text-white-50 mb-0">
+                    Terraform, Ansible e histórico de solicitações para seu TCC
                 </p>
             </div>
+        </div>
 
-            {/* Estatísticas mais relevantes ao TCC */}
-            <div className="row g-3 my-4">
-                <div className="col-sm-6 col-md-3">
-                    <div className="card text-center shadow stat-card p-3">
-                        <h3>3</h3>
-                        <p className="mb-0">Cloud Providers</p>
-                    </div>
+        {
+
+            mensagem && (
+
+                <div className="alert alert-success shadow">
+
+                    {mensagem}
+
                 </div>
 
-                <div className="col-sm-6 col-md-3">
-                    <div className="card text-center shadow stat-card p-3">
-                        <h3>5</h3>
-                        <p className="mb-0">Ferramentas DevOps</p>
-                    </div>
-                </div>
+            )
 
-                <div className="col-sm-6 col-md-3">
-                    <div className="card text-center shadow stat-card p-3">
-                        <h3>12</h3>
-                        <p className="mb-0">Ambientes Provisionados</p>
-                    </div>
-                </div>
+        }
 
-                <div className="col-sm-6 col-md-3">
-                    <div className="card text-center shadow stat-card p-3">
-                        <h3>98%</h3>
-                        <p className="mb-0">Automação</p>
-                    </div>
-                </div>
-            </div>
+        <div className="row gy-4">
 
-            {/* Filtros */}
-            <div className="mb-3 d-flex gap-2 flex-wrap">
-                {filters.map(f => (
-                    <button
-                        key={f}
-                        className={`btn btn-sm ${activeFilter === f ? 'btn-primary' : 'btn-outline-secondary'}`}
-                        onClick={() => setActiveFilter(f)}
-                    >
-                        {f}
-                    </button>
-                ))}
-            </div>
+            <div className="col-xl-4">
 
-            {/* Busca */}
-            <div className="mb-4 d-md-flex gap-3">
-                <input
-                    type="text"
-                    className="form-control mb-2 mb-md-0"
-                    placeholder="Pesquisar por nome ou categoria..."
-                    value={busca}
-                    onChange={(e) => setBusca(e.target.value)}
+                <FormProvisionamento
+                    onProvisionar={receberProvisionamento}
                 />
-                <div>
-                    <button className="btn btn-outline-primary ms-0">Nova Busca</button>
-                </div>
+
             </div>
 
-            {/* Catálogo principal (moved up so filters show immediately) */}
-            <div className="mt-3">
-                {activeFilter === 'Provedores' ? (
-                    <div className="row mb-4">
-                        {cloudProviders.map(p => (
-                            <div key={p.id} className="col-md-4">
-                                <div className="card mb-3 shadow-sm">
-                                    <div className="card-body">
-                                        <h5>{p.nome}</h5>
-                                        <p className="mb-0 text-muted">{p.descricao}</p>
+            <div className="col-xl-8">
+
+                <div className="row g-4">
+
+                    <div className="col-md-6">
+                        {ultimoProvisionamento ? (
+                            <ProvisionamentoCard
+                                provisionamento={ultimoProvisionamento}
+                            />
+                        ) : (
+                            <div className="card shadow-sm border-0 h-100">
+                                <div className="card-body d-flex align-items-center justify-content-center">
+                                    <div className="text-center">
+                                        <i className="bi bi-cloud fs-1 text-secondary"></i>
+                                        <h5 className="mt-3">Nenhum provisionamento realizado</h5>
+                                        <p className="text-muted mb-0">
+                                            Preencha o formulário ao lado para iniciar.
+                                        </p>
                                     </div>
                                 </div>
                             </div>
-                        ))}
-                    </div>
-                ) : (
-                    ferramentasFiltradas.length > 0 ? (
-                        ferramentasFiltradas.map(f => (
-                            <FerramentaCard key={f.id} ferramenta={f} />
-                        ))
-                    ) : (
-                        <div className="alert alert-warning">Nenhuma ferramenta encontrada.</div>
-                    )
-                )}
-            </div>
-
-            <div className="row">
-                <div className="col-lg-8">
-
-                    {/* Arquitetura visual */}
-                    <div className="card shadow mb-4 p-3">
-                        <h5>Fluxo de Arquitetura</h5>
-                        <div className="d-flex flex-column align-items-center py-3">
-                            <div className="flow-item p-2 mb-2 bg-light rounded w-100 text-center">GitHub</div>
-                            <i className="bi bi-chevron-down fs-4 text-muted"></i>
-                            <div className="flow-item p-2 mb-2 bg-light rounded w-100 text-center">GitHub Actions</div>
-                            <i className="bi bi-chevron-down fs-4 text-muted"></i>
-                            <div className="flow-item p-2 mb-2 bg-light rounded w-100 text-center">Terraform</div>
-                            <i className="bi bi-chevron-down fs-4 text-muted"></i>
-                            <div className="flow-item p-2 mb-2 bg-light rounded w-100 text-center">Ansible</div>
-                            <i className="bi bi-chevron-down fs-4 text-muted"></i>
-                            <div className="flow-item p-2 mb-2 bg-light rounded w-100 text-center">AWS / Azure / GCP</div>
-                        </div>
+                        )}
                     </div>
 
-                    {/* Timeline */}
-                    <div className="card shadow mb-4 p-3">
-                        <h5>Timeline de Provisionamento</h5>
-                        <ol className="timeline-list">
-                            <li>Commit realizado</li>
-                            <li>Pipeline iniciada</li>
-                            <li>Terraform provisiona infraestrutura</li>
-                            <li>Ansible configura servidores</li>
-                            <li>Ambiente disponível</li>
-                        </ol>
-                    </div>
-
-                    {/* Trabalhos Relacionados */}
-                    <div className="card shadow mb-4 p-3">
-                        <h5>Trabalhos Relacionados</h5>
-                        <ul>
-                            <li><strong>Citadin e Lorenzon (2024)</strong> — Automação com IaC em pipelines</li>
-                            <li><strong>Noll e Pretto (2020)</strong> — Infraestrutura automatizada DevOps</li>
-                            <li><strong>Pathak (2024)</strong> — Benefícios e desafios do Terraform e Ansible</li>
-                        </ul>
-                    </div>
-
-                </div>
-
-                <div className="col-lg-4">
-
-                    {/* Benefícios */}
-                    <div className="card shadow mb-4 p-3">
-                        <h6>Benefícios da Solução</h6>
-                        <ul className="list-unstyled mb-0">
-                            <li><i className="bi bi-check-circle-fill text-success me-2"></i>Padronização dos ambientes</li>
-                            <li><i className="bi bi-check-circle-fill text-success me-2"></i>Redução de erros humanos</li>
-                            <li><i className="bi bi-check-circle-fill text-success me-2"></i>Escalabilidade</li>
-                            <li><i className="bi bi-check-circle-fill text-success me-2"></i>Recuperação rápida</li>
-                            <li><i className="bi bi-check-circle-fill text-success me-2"></i>Automação completa</li>
-                        </ul>
-                    </div>
-
-                    {/* Gráfico simples */}
-                    <div className="card shadow mb-4 p-3">
-                        <h6>Tecnologias Utilizadas</h6>
-                        <div className="mb-2 small">Terraform <span className="float-end">40%</span></div>
-                        <div className="progress mb-3" style={{height: '10px'}}>
-                            <div className="progress-bar bg-success" role="progressbar" style={{width: '40%'}} aria-valuenow={40} aria-valuemin={0} aria-valuemax={100}></div>
-                        </div>
-
-                        <div className="mb-2 small">Ansible <span className="float-end">30%</span></div>
-                        <div className="progress mb-3" style={{height: '10px'}}>
-                            <div className="progress-bar bg-info" role="progressbar" style={{width: '30%'}} aria-valuenow={30} aria-valuemin={0} aria-valuemax={100}></div>
-                        </div>
-
-                        <div className="mb-2 small">CI/CD <span className="float-end">20%</span></div>
-                        <div className="progress mb-3" style={{height: '10px'}}>
-                            <div className="progress-bar bg-primary" role="progressbar" style={{width: '20%'}} aria-valuenow={20} aria-valuemin={0} aria-valuemax={100}></div>
-                        </div>
-
-                        <div className="mb-2 small">Monitoramento <span className="float-end">10%</span></div>
-                        <div className="progress" style={{height: '10px'}}>
-                            <div className="progress-bar bg-warning" role="progressbar" style={{width: '10%'}} aria-valuenow={10} aria-valuemin={0} aria-valuemax={100}></div>
-                        </div>
-                    </div>
-
-                    {/* Provedores de Nuvem */}
-                    <div className="card shadow mb-4 p-3">
-                        <h6>Provedores de Nuvem</h6>
-                        <div className="d-flex flex-column gap-2">
-                            {cloudProviders.map(p => (
-                                <div key={p.id} className="d-flex align-items-center gap-2 p-2 bg-light rounded">
-                                    <i className="bi bi-cloud-fill fs-4"></i>
-                                    <div>
-                                        <div className="fw-bold">{p.nome}</div>
-                                        <div className="small text-muted">{p.descricao}</div>
-                                    </div>
+                    <div className="col-md-6">
+                        <div className="card shadow-sm border-0 h-100">
+                            <div className="card-header bg-secondary text-white">
+                                <h4 className="mb-0">
+                                    <i className="bi bi-bar-chart-line me-2"></i>
+                                    Estatísticas
+                                </h4>
+                            </div>
+                            <div className="card-body">
+                                <div className="stat-item mb-3">
+                                    <span className="stat-value">{estatisticas.total}</span>
+                                    <p className="stat-label mb-0">Provisionamentos</p>
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-            {/* Catálogo principal */}
-            <div className="mt-3">
-                {activeFilter === 'Provedores' ? (
-                    <div className="row">
-                        {cloudProviders.map(p => (
-                            <div key={p.id} className="col-md-4">
-                                <div className="card mb-3 shadow-sm">
-                                    <div className="card-body">
-                                        <h5>{p.nome}</h5>
-                                        <p className="mb-0 text-muted">{p.descricao}</p>
-                                    </div>
+                                <div className="stat-item mb-3">
+                                    <span className="stat-value">{estatisticas.cloudMaisUtilizada}</span>
+                                    <p className="stat-label mb-0">Cloud mais utilizada</p>
+                                </div>
+                                <div className="stat-item mb-0">
+                                    <span className="stat-value">{estatisticas.ferramentaMaisUtilizada}</span>
+                                    <p className="stat-label mb-0">Ferramenta mais usada</p>
                                 </div>
                             </div>
-                        ))}
+                        </div>
                     </div>
-                ) : (
-                    ferramentasFiltradas.length > 0 ? (
-                        ferramentasFiltradas.map(f => (
-                            <FerramentaCard key={f.id} ferramenta={f} />
-                        ))
-                    ) : (
-                        <div className="alert alert-warning">Nenhuma ferramenta encontrada.</div>
-                    )
-                )}
+
+                    <div className="col-12">
+                        <div className="card shadow-sm border-0">
+                            <div className="card-header bg-dark text-white">
+                                <h4 className="mb-0">
+                                    <i className="bi bi-clock-history me-2"></i>
+                                    Histórico de Provisionamentos
+                                </h4>
+                            </div>
+                            <div className="card-body">
+                                {provisionamentos.length === 0 ? (
+                                    <p className="text-muted mb-0">
+                                        Nenhuma solicitação ainda. Faça uma provisão para ver o histórico.
+                                    </p>
+                                ) : (
+                                    <div className="history-list">
+                                        {provisionamentos.map((item) => (
+                                            <div key={item.id} className="history-item p-3 mb-3 rounded-4 shadow-sm">
+                                                <div className="d-flex align-items-start justify-content-between gap-3">
+                                                    <div>
+                                                        <h6 className="mb-1 fw-bold">{item.nomeAmbiente}</h6>
+                                                        <small className="text-muted">{item.tipoAmbiente}</small>
+                                                    </div>
+                                                    <span className="badge bg-success">✔</span>
+                                                </div>
+                                                <div className="mt-3 row g-2">
+                                                    <div className="col-sm-6">
+                                                        <span className="badge bg-primary me-1">{item.cloudProvider}</span>
+                                                        <span className="badge bg-white text-dark border">Cloud</span>
+                                                    </div>
+                                                    <div className="col-sm-6">
+                                                        <span className="badge bg-info text-dark me-1">{item.ferramenta}</span>
+                                                        <span className="badge bg-white text-dark border">Ferramenta</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
             </div>
 
         </div>
-    );
+
+    </div>
+
+);
 }
 
 export default App;
